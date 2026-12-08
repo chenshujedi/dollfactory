@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小洛克精灵 · 服务器架构与模块总览</title>
+<style>
+  :root{
+    --bg:#0f1420; --card:#171d2b; --card2:#1d2434; --line:#2a3346;
+    --txt:#e6ebf5; --sub:#9aa7bd; --accent:#5b8cff; --accent2:#36d399;
+    --warn:#f6c453; --bad:#ff6b6b; --chip:#26304a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--txt);line-height:1.65;font-size:15px}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 22px 80px}
+  h1{font-size:27px;margin:0 0 4px}
+  h2{font-size:20px;margin:38px 0 14px;padding-left:11px;border-left:4px solid var(--accent)}
+  h3{font-size:16px;margin:22px 0 8px;color:var(--accent2)}
+  .lead{color:var(--sub);font-size:14px;margin:0 0 8px}
+  .meta{color:var(--sub);font-size:12.5px;margin-bottom:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+  .grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:760px){.g2,.g3{grid-template-columns:1fr}}
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:18px 0}
+  .node{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:118px;flex:1 1 118px;text-align:center}
+  .node b{display:block;font-size:14px;margin-bottom:2px}.node span{font-size:11.5px;color:var(--sub)}
+  .arrow{display:flex;align-items:center;color:var(--accent);font-size:20px;padding:0 6px}
+  @media(max-width:760px){.arrow{transform:rotate(90deg);padding:4px 0}}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+  th{background:var(--card2);color:var(--sub);font-weight:600}
+  tr:nth-child(even){background:rgba(255,255,255,.02)}
+  .badge{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:20px;font-weight:600;white-space:nowrap}
+  .b-done{background:rgba(54,211,153,.16);color:var(--accent2);border:1px solid rgba(54,211,153,.4)}
+  .b-part{background:rgba(91,140,255,.16);color:var(--accent);border:1px solid rgba(91,140,255,.4)}
+  .b-todo{background:rgba(246,196,83,.14);color:var(--warn);border:1px solid rgba(246,196,83,.4)}
+  .b-opt{background:rgba(154,167,189,.14);color:var(--sub);border:1px solid rgba(154,167,189,.35)}
+  .kv{font-size:13px;color:var(--sub)}.kv b{color:var(--txt)}
+  code{background:var(--chip);padding:1.5px 6px;border-radius:5px;font-size:12.5px;color:#cfe0ff}
+  ul{margin:8px 0 8px 2px;padding-left:20px}li{margin:4px 0}
+  .note{background:rgba(91,140,255,.08);border-left:3px solid var(--accent);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:13.5px;color:var(--sub)}
+  .diagram{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin:14px 0}
+  .ns{display:flex;gap:14px;flex-wrap:wrap}.nsbox{flex:1 1 240px;border-radius:10px;padding:14px;border:1px solid var(--line)}
+  .ns-priv{background:rgba(255,107,107,.08);border-color:rgba(255,107,107,.35)}
+  .ns-role{background:rgba(54,211,153,.08);border-color:rgba(54,211,153,.35)}
+  .nsbox h4{margin:0 0 6px;font-size:14px}.nsbox p{margin:4px 0;font-size:12.5px;color:var(--sub)}
+  .foot{color:var(--sub);font-size:12px;margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
+  .pill{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12px;color:var(--sub);margin:2px 3px 2px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>小洛克精灵 · 服务器架构与模块总览</h1>
+  <div class="meta">xiaozhi-esp32-server · 角色扮演 AI 玩具 MVP · 文档生成于 2026-08-24 · ASR 归属修正：云端 VolcesPlanASR</div>
+  <p class="lead">本文档综合当前服务器真实实现（代码已核对），梳理端到端链路、核心模块、已落地的分层记忆架构，以及下一步优化方向，供整体决策。</p>
+
+  <div class="note">
+    <b>一句话定位：</b>量产线 = 三段式（ASR→LLM→TTS，已跑通、可降本）；体验旗舰 = 实时语音大模型 S2S（期权预研中）；中间用「策略路由层」按场景缝合两者，并用「数据飞轮（RAG+记忆+埋点）」持续压低云端成本。
+  </div>
+
+  <!-- ============ 1. 端到端链路 ============ -->
+  <h2>一、端到端调用链路（量产线 · 三段式）</h2>
+  <div class="flow">
+    <div class="node"><b>设备 ESP32-S3</b><span>麦克风 opus 上行 / 扬声器下行</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>WebSocket 接入</b><span>core/connection.py :8001</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>VAD 断句</b><span>SileroVAD</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>ASR</b><span>VolcesPlanASR 云端</span></div>
+  </div>
+  <div class="flow">
+    <div class="node"><b>角色路由</b><span>doll_role_resolver → 角色/音色/RAG</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>策略/记忆层</b><span>usage_collector + 分层记忆(规划)</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>RAG 检索</b><span>本地 TF-IDF 知识库</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>LLM</b><span>方舟 Doubao（模型路由）</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>TTS</b><span>元气少年 音色</span></div>
+  </div>
+  <div class="card">
+    <div class="kv"><b>关键事实：</b></div>
+    <ul>
+      <li>设备↔服务器是<b>双向 WebSocket 流</b>（上行 opus / 下行 opus），传输层本就全双工；"半双工"仅指<b>对话逻辑层</b>（VAD 检测到说完才整轮触发）。ESP32-S3 硬件<b>支持全双工</b>，S2S 改造不碰硬件。</li>
+      <li>角色路由每次新连接实时读 <code>doll_roles.json</code> / 管理后台，无需重启即可生效。</li>
+      <li>本地 RAG + 分层记忆 = <b>0 外部依赖</b>，是数据飞轮的物理载体。</li>
+    </ul>
+  </div>
+
+  <div class="note">
+    <b>云端归属（已核对运行态配置）：</b>ASR / LLM / TTS 三段<b>全链路均走火山方舟 Agent Plan 云端</b>。运行时实际生效的是覆盖层 <code>data/.config.yaml</code>（<code>selected_module.ASR: VolcesPlanASR</code>），它经 <code>config_loader.load_config()</code> 深度合并并覆盖主 <code>config.yaml</code> 的本地 <code>FunASR</code> 默认值。查本项目运行态配置时，<b>必须看 <code>data/.config.yaml</code> 覆盖层，不能只看 config.yaml</b>。
+  </div>
+
+  <!-- ============ 2. 核心模块清单 ============ -->
+  <h2>二、核心模块清单与状态</h2>
+  <table>
+    <tr><th>模块</th><th>文件 / 入口</th><th>职责</th><th>状态</th></tr>
+    <tr><td>角色路由</td><td><code>core/utils/doll_role_resolver.py</code><br><code>data/doll_roles.json</code></td><td>按设备 MAC 解析角色（人设/RAG开关/音色/llm_model），本地通配 <code>"*"</code> 优先，回退管理后台</td><td><span class="badge b-done">已跑通</span></td></tr>
+    <tr><td>本地 RAG</td><td><code>core/rag/local_rag.py</code><br><code>core/rag/embedding.py</code></td><td>纯 numpy TF-IDF 中文向量，余弦检索；知识 ≤ 阈值时整库注入 <code>[角色知识库]</code></td><td><span class="badge b-done">已跑通</span></td></tr>
+    <tr><td>TTS 音色</td><td><code>core/providers/tts/volces_plan_tts.py</code></td><td>方舟 Plan 网关；按角色覆盖 <code>voice=ICL_uranus_zh_male_yuanqishaonian_tob</code>（元气少年）</td><td><span class="badge b-done">已跑通</span></td></tr>
+    <tr><td>ASR 识别</td><td><code>core/providers/asr/volces_plan_asr.py</code></td><td>方舟 Agent Plan 流式云端 ASR（<code>doubao-seed-asr-2.0</code>，sauc 协议，按时计费 <code>volc.seedasr.sauc.duration</code>）；由 <code>data/.config.yaml</code> 覆盖层 <code>selected_module.ASR: VolcesPlanASR</code> 启用，非主配置默认本地 FunASR</td><td><span class="badge b-done">已跑通·云端</span></td></tr>
+    <tr><td>模型路由</td><td><code>core/providers/llm/openai/openai.py</code><br><code>connection.py:chat()</code></td><td>LLM 调用由写死模型改为按角色 <code>llm_model</code> 覆盖（小洛克= <code>doubao-seed-2.0-mini</code>）</td><td><span class="badge b-done">已跑通</span></td></tr>
+    <tr><td>前缀缓存钩子</td><td><code>openai.py:_maybe_apply_prompt_cache</code></td><td>方舟 system 打 <code>cache_control</code>，<code>ARK_PROMPT_CACHE=1</code> 启用（需控制台开通缓存服务）</td><td><span class="badge b-part">就绪·默认关</span></td></tr>
+    <tr><td>用量埋点</td><td><code>core/utils/usage_collector.py</code></td><td>每轮记录模型/是否命中RAG/记忆/估算token成本 → <code>data/usage/usage_log.jsonl</code>，<code>summarize()</code> 聚合</td><td><span class="badge b-done">已跑通</span></td></tr>
+    <tr><td>分层记忆</td><td><code>core/providers/memory/mem_layered/mem_layered.py</code></td><td>双命名空间（私密块 <code>account:{MAC}</code> + 角色库 <code>role:{role_id}</code>），写入时规则分类路由，PII 隔离</td><td><span class="badge b-part">已搭好·待启用</span></td></tr>
+    <tr><td>管理后台</td><td><code>/Users/chenshu/doll-admin</code> (FastAPI+SQLite :8787)</td><td>角色组/设备绑定/音色/model 配置；已清 mock，仅留小洛克精灵</td><td><span class="badge b-done">已跑通</span></td></tr>
+    <tr><td>策略路由层</td><td><code>docs/混合架构-策略路由层设计.md</code></td><td>三段式 ↔ S2S 运行时缝合：Plan(memory/RAG/模型/提示词) 分发双链路</td><td><span class="badge b-opt">设计稿</span></td></tr>
+  </table>
+
+  <!-- ============ 3. 分层记忆架构 ============ -->
+  <h2>三、分层记忆架构（v2 · 已落地代码）</h2>
+  <div class="diagram">
+    <div class="kv" style="margin-bottom:10px"><b>实体关系：</b> <code>Role 1 ── N ── Account 1 ── 1 ── Device(MAC)</code>　·　每个角色<b>只有一份</b>记忆库（MVP=小洛克精灵，全项目唯一）</div>
+    <div class="ns">
+      <div class="nsbox ns-priv">
+        <h4>块 A · 私密（Private）</h4>
+        <p><b>存储：</b><code>account:{MAC}</code></p>
+        <p><b>内容：</b>交谈人本身 PII（姓名/年龄/学校/家庭/电话）</p>
+        <p><b>共享：</b>仅本设备可见，隔离</p>
+      </div>
+      <div class="nsbox ns-role">
+        <h4>块 B · 角色相关（Role）</h4>
+        <p><b>存储：</b><code>role:{role_id}</code></p>
+        <p><b>内容：</b>与角色有关信息（世界观/互动/话题/兴趣）</p>
+        <p><b>共享：</b>跨所有账户/设备统一汇入，共享</p>
+      </div>
+    </div>
+    <div class="note" style="margin-top:14px">
+      <b>隐私"杜绝"发生在写入分类：</b>每次可记忆事实 → 规则分类器（PII 正则+关键词）→ 命中 PII 走私密块，角色相关走角色库。角色库<b>物理上不含任何账户 PII</b>，故"跨设备共享"不会泄露隐私。这正是<b>数据飞轮</b>：用户越多 → 角色库越健康 → 本地可答越强 → 云端 token 越少。
+    </div>
+    <div class="kv" style="margin-top:10px"><b>代码落点：</b></div>
+    <ul>
+      <li><code>mem_layered.py</code>：复用 <code>mem_local_short</code> 总结 prompt，单次 LLM 总结后 <code>_split_summary()</code> 拆两块，分别落 <code>data/memory/account.yaml</code> 与 <code>data/memory/role.yaml</code>。</li>
+      <li><code>connection.py:_initialize_memory</code>：传入 <code>account_id=self.device_id</code>(MAC) + <code>role_id=角色名</code>；其余 provider 以 <code>**kwargs</code> 吞掉，向后兼容。</li>
+      <li>启用方式：<code>config.yaml</code> 的 <code>selected_module.Memory</code> 改为 <code>mem_layered</code>（已加配置块，当前仍为 <code>nomem</code> 未启用）。</li>
+    </ul>
+  </div>
+
+  <!-- ============ 4. 优化路线图 ============ -->
+  <h2>四、优化路线图与状态</h2>
+  <table>
+    <tr><th>层级</th><th>优化项</th><th>收益</th><th>状态</th></tr>
+    <tr><td rowspan="3">L0 降本</td><td>模型路由（llm_model 生效）</td><td>角色用 mini/专用模型，立即降价</td><td><span class="badge b-done">已做</span></td></tr>
+    <tr><td>方舟前缀缓存</td><td>稳定前缀命中后输入 1/5~1/30</td><td><span class="badge b-part">钩子就绪</span></td></tr>
+    <tr><td>用量埋点 + 看板</td><td>量化成本/路由分布，飞轮燃料</td><td><span class="badge b-part">埋点已做·看板待做</span></td></tr>
+    <tr><td rowspan="2">L1 记忆</td><td>分层记忆（私密/角色块）</td><td>跨设备共享 + PII 隔离</td><td><span class="badge b-part">已搭·待启用</span></td></tr>
+    <tr><td>local_confidence 门控路由</td><td>本地越健康→越多轮留本地</td><td><span class="badge b-opt">设计稿</span></td></tr>
+    <tr><td rowspan="2">L2 情感</td><td>情感调节层 + 人格图谱</td><td>去"有毒积极"，拟人护城河</td><td><span class="badge b-opt">待做</span></td></tr>
+    <tr><td>TTS 情绪映射</td><td>情绪→语调/打断</td><td><span class="badge b-opt">待做</span></td></tr>
+    <tr><td rowspan="2">L3 增强</td><td>每问 RAG 检索</td><td>从整库注入→按需检索，省 token</td><td><span class="badge b-opt">待做</span></td></tr>
+    <tr><td>后台知识库管理 + 监控</td><td>运营可配知识/看成本趋势</td><td><span class="badge b-opt">待做</span></td></tr>
+    <tr><td>L4 天花板</td><td>双通道 / 本地情感 TTS / 自演化</td><td>体验天花板（可选）</td><td><span class="badge b-opt">期权</span></td></tr>
+    <tr><td>架构期权</td><td>S2S 实时语音大模型 + 全双工链路</td><td>700ms 首包 + 超拟人 + 自然打断</td><td><span class="badge b-opt">选型已定·预研待做</span></td></tr>
+  </table>
+
+  <!-- ============ 5. 下一步建议 ============ -->
+  <h2>五、下一步优化方向（建议优先级）</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>① 启用并验证分层记忆</h3>
+      <p class="kv">把 <code>selected_module.Memory</code> 切到 <code>mem_layered</code>，真机跑几轮，确认私密块/角色块分库正确、跨设备共享生效。<b>零额外成本</b>（本地 YAML），直接兑现"飞轮"物理基础。</p>
+    </div>
+    <div class="card">
+      <h3>② 埋点看板 /api/usage</h3>
+      <p class="kv">把 <code>usage_collector.summarize()</code> 暴露成 HTTP 接口 + 简易页面，让 RAG 命中率/记忆率/单轮成本<b>可见</b>。没有数据，local_confidence 与智能路由都是空谈。</p>
+    </div>
+    <div class="card">
+      <h3>③ 方舟前缀缓存真省钱</h3>
+      <p class="kv">控制台开通模型「推理(缓存)」服务 → 设 <code>ARK_PROMPT_CACHE=1</code> → 重启验证 <code>usage.cache_read_input_tokens</code>。人设+知识库是稳定前缀，命中即降本。</p>
+    </div>
+    <div class="card">
+      <h3>④ local_confidence 门控路由</h3>
+      <p class="kv">用埋点数据反推"本地可答置信度"，让策略层随知识库/记忆健康度<b>自动升权</b>留本地、降贵模型依赖——你飞轮论的技术落地。</p>
+    </div>
+    <div class="card">
+      <h3>⑤ S2S 期权预研 POC</h3>
+      <p class="kv">梳理 xiaozhi 私有 opus+JSON 帧 → 豆包 S2S WebSocket 协议的差距清单（音频流调度/interrupt 信令），量化全双工改造工作量，作为旗舰线储备。</p>
+    </div>
+    <div class="card">
+      <h3>⑥ 每问 RAG + 后台增强</h3>
+      <p class="kv">从"整库注入"升级为"按轮检索"（省 token、抗噪声）；后台补知识库管理 UI 与监控看板，支撑规模化运营。</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>兼容性提醒：</b>当前主服务器（8001/8003）未在运行；管理后台（8787）运行中。分层记忆以<b>可选、零破坏</b>方式接入（新增 provider + 配置块，未改启用项）。上线接真机前，请把 <code>doll_roles.json</code> 的 <code>"*"</code> 通配换成真实设备 MAC，避免多租户记忆混桶。
+  </div>
+
+  <div class="foot">
+    文档范围：当前服务器真实代码状态（已核对 connection.py / openai.py / mem_layered.py / doll_role_resolver.py / config.yaml / data/.config.yaml 运行时覆盖层 / doll-admin）。
+    关联设计文档：<span class="pill">优化方案与路线图</span><span class="pill">Phase0-降本实施报告</span><span class="pill">架构选型-实时语音大模型vs三段式</span><span class="pill">混合架构-策略路由层设计</span><span class="pill">记忆分层模型-账户与角色</span>
+  </div>
+
+</div>
+</body>
+</html>

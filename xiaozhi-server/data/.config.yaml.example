@@ -1,0 +1,112 @@
+# 玩偶 AI 服务端 - 本地覆盖配置（优先级高于 config.yaml）
+# 仅覆盖需要改动的项，其余沿用仓库默认 config.yaml
+# 合并规则：递归深度合并，custom 优先级更高
+
+server:
+  # 避开本机 8000 被 djsv0728/backend 占用
+  port: 8001          # WebSocket（4G 板连这个）
+  http_port: 8003     # HTTP 管理 / OTA 接口
+  websocket: ws://118.89.156.114/xiaozhi/v1/
+  vision_explain: http://118.89.156.114/mcp/vision/explain
+  # WebSocket 心跳参数：默认 300s/60s，避免库默认 20s 经花生壳隧道后误杀长连接
+  ping_interval: 300
+  ping_timeout: 60
+
+# 统一切换到火山方舟 Agent Plan（LLM + TTS + ASR 均走方舟，关闭本地 Ollama/FunASR 推理）
+selected_module:
+  LLM: DoubaoPlanLLM
+  TTS: VolcesPlanTTS
+  ASR: VolcesPlanASR
+  Memory: mem_openviking   # 云端 OpenViking 记忆（混合后端：本地 YAML 缓存/回退 + 云端角色块共享）
+
+LLM:
+  DoubaoPlanLLM:
+    type: openai
+    # Agent Plan 端点（OpenAI 兼容，自动关闭 thinking）
+    base_url: https://ark.cn-beijing.volces.com/api/plan/v3
+    model_name: doubao-seed-2.0-mini
+    api_key: ark-YOUR_ARK_API_KEY
+    temperature: 0.7
+    max_tokens: 800
+    top_p: 1
+    frequency_penalty: 0
+
+TTS:
+  VolcesPlanTTS:
+    # 火山方舟 Agent Plan 双流 TTS（seed-tts-2.0 资源，ICL 克隆音色）
+    type: volces_plan_tts
+    ws_url: wss://openspeech.bytedance.com/api/v3/plan/tts/bidirection
+    api_key: ark-YOUR_ARK_API_KEY
+    resource_id: seed-tts-2.0
+    speaker: ICL_uranus_zh_male_chengshuzongcai_tob
+    output_dir: tmp/
+    # 音频缓存：相同 text+音色 命中后跳过云端合成，dev 降本主开关（默认 true）
+    enable_cache: true
+    cache_dir: tmp/tts_cache
+
+ASR:
+  VolcesPlanASR:
+    # 火山方舟 Agent Plan 流式语音识别 2.0（doubao-seed-asr-2.0 / sauc 协议 + plan 端点）
+    # 鉴权用方舟 ark key（X-Api-Key），与 LLM/TTS 同体系
+    type: volces_plan_asr
+    api_key: ark-YOUR_ARK_API_KEY
+    resource_id: volc.seedasr.sauc.duration
+    ws_url: wss://openspeech.bytedance.com/api/v3/plan/sauc/bigmodel_async
+    format: pcm
+    codec: raw
+    sample_rate: 16000
+    bits: 16
+    channel: 1
+    output_dir: tmp/
+
+Memory:
+  mem_openviking:
+    # 云端 OpenViking Context 记忆（混合后端：本地 YAML 缓存/回退 + 云端角色块共享）
+    # 云端默认关闭；在 OpenVikingContext 设 enabled:true 并填 key（或环境变量 OPENVIKING_API_KEY）后激活。
+    # 私密块(account:{MAC})永远只存本地，角色块(role:{role_id})云端共享。
+    type: mem_openviking
+    llm: DoubaoPlanLLM
+
+# 火山方舟 OpenViking Context（记忆库 + 知识库）接入配置
+# 与 LLM/TTS/ASR 同属方舟 Agent Plan 体系，费用走 AFP 额度抵扣。
+# 默认 enabled:false → 全部走本地，零外部依赖；装好 SDK 并填 key 后开 true 即切云端。
+OpenVikingContext:
+  enabled: true
+  # 鉴权密钥走环境变量 OPENVIKING_API_KEY（最高优先级，不在此硬编码）。
+  # 启动前执行：export OPENVIKING_API_KEY='<OpenViking 专属 key>'
+  # 若未设环境变量，则读取本块 api_key；当前留空，强制走环境变量以避免误用 ark key。
+  api_key: ""   # 已清空：原 ark-... 为方舟推理 key，对 OpenViking 知识库无效
+  base_url: https://api.vikingdb.cn-beijing.volces.com/openviking
+  # OpenViking 资源/智能体 ID（取自控制台 connect-agent 链接：ov-423824ae028e463a，region=cn-beijing）
+  # 作为 SyncHTTPClient 的 agent_id 传入；不同角色用 session_id 区分，无需改此值。
+  agent_id_prefix: ov-423824ae028e463a
+  knowledge_resource_path: viking://resources/ov-423824ae028e463a/kb   # 角色知识库 Resource 路径
+  init_top_k: 3            # 首轮 persona_prime 召回片段数
+  memory_top_k: 5          # 角色记忆云端召回条数
+
+plugins:
+  get_weather:
+    api_host: "mw4gkmb5wc.re.qweatherapi.com"
+    api_key: "YOUR_WEATHER_API_KEY"
+    default_location: "湖州"
+
+# 栾念角色：语义判停断句（句意完整约 1.2s 回复，不完整最长 3.5s 兜底；空闲超时仍由 close_connection_no_voice_time=120 控制）
+VAD:
+  SileroVAD:
+    min_silence_duration_ms: 1200
+    semantic_fallback_ms: 3500
+
+# 奕念 Demo 连接级配置（仅对绑定「奕念」角色的设备生效，栾念不受影响）
+demo:
+  enabled: true
+  role_names: ["奕念"]
+  # device_ids: ["AA:BB:CC:DD:EE:FF"]   # 可选：精确到 MAC，优先级高于 role_names
+  lines_file: data/demo_yinian_lines.json
+  prompt_template: data/demo-yinian-prompt.txt
+  asr_empty_fallback_key: asr_fail
+  close_connection_no_voice_time: 600
+  system_error_response: "……等一下，我再说一遍。"
+  tts_audio_params:
+    speech_rate: -8
+    loudness_rate: -5
+  asr_idle_timeout: 10.0

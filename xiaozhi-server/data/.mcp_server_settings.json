@@ -1,0 +1,8 @@
+{
+  "des": [
+    "服务端MCP配置（当前为空，不初始化任何服务端MCP）。",
+    "设备端MCP(zhengchen_eye)由设备自身提供，无需在此配置。",
+    "如需启用服务端MCP，按 mcpServers 格式添加：{\"name\": {\"command\": \"...\", \"args\": [...]}} 或 {\"name\": {\"url\": \"...\", \"transport\": \"sse|streamable-http\"}}"
+  ],
+  "mcpServers": {}
+}

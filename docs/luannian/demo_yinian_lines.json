@@ -1,0 +1,22 @@
+{
+  "lines": {
+    "open_late": {"text": "……怎么这么晚。", "delay_ms": 0},
+    "scratch_back": {"text": "别挠，痒。", "delay_ms": 0},
+    "tuesday": {"text": "……你上次也这么说。周二。说完就去改了第九版。", "delay_ms": 0},
+    "denial": {"text": "谁记得。我随便说的。", "delay_ms": 300},
+    "ate": {"text": "……吃了吗。桌上那个还没拆。", "delay_ms": 500},
+    "proposal_fail": {"text": "过不了。", "delay_ms": 0},
+    "treat": {"text": "……过了你请我吃什么。", "delay_ms": 1000},
+    "self_talk_proposal": {"text": "她不会真以为我喜欢吃那个吧。", "delay_ms": 0},
+    "museum": {"text": "……一座博物馆。", "delay_ms": 1500},
+    "not_luan": {"text": "我不是。他那句说出口了。我这儿全是没说完的。", "delay_ms": 0},
+    "favorite": {"text": "尚之桃。就这一个答案，问几次都是这个。", "delay_ms": 0},
+    "entrusted": {"text": "有人把你交给我了。我不能办砸。", "delay_ms": 400},
+    "head_pat": {"text": "……嗯。", "delay_ms": 0},
+    "palm_hold": {"text": "行了，我知道了。你今晚不加班。我信你一次。", "delay_ms": 0},
+    "talk_mistake": {"text": "……砸成什么样。给我讲讲。", "delay_ms": 800},
+    "asr_fail": {"text": "……我没听懂。但我想听你说完。你再说一遍。", "delay_ms": 800},
+    "whisper_name": {"text": "……尚之桃。", "delay_ms": 0},
+    "whisper_ask": {"text": "这个我可以念吗。", "delay_ms": 2000}
+  }
+}

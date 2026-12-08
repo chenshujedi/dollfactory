@@ -1,0 +1,33 @@
+# 奕念 Demo 配置覆盖片。
+# 用法：备份 data/.config.yaml 后，把本文件内容合并进去；不要整体替换。
+# 保留原有 api_key / model_name / speaker / OpenVikingContext 配置。
+
+enable_greeting: false
+enable_wakeup_words_response_cache: false
+close_connection_no_voice_time: 600
+exit_commands: []
+wakeup_words: []
+system_error_response: "……等一下，我再说一遍。"
+reply_len_constraint: ""
+prompt_template: demo-yinian-prompt.txt
+
+selected_module:
+  Intent: nointent
+  Memory: nomem
+
+TTS:
+  VolcesPlanTTS:
+    audio_params:
+      speech_rate: -8
+      loudness_rate: -5
+    enable_cache: true
+    cache_dir: tmp/tts_cache
+
+ASR:
+  VolcesPlanASR:
+    idle_timeout: 10.0
+    enable_punc: true
+    enable_ddc: true
+
+demo:
+  asr_empty_fallback_key: asr_fail

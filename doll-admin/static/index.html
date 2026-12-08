@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>玩偶 AI 管理后台</title>
+<style>
+  :root{
+    --bg:#f6f8fb; --panel:#ffffff; --ink:#1f2733; --muted:#6b7686; --line:#e6eaf0;
+    --brand:#5b7cff; --brand-d:#3f5fe0; --ok:#1faa6b; --warn:#e0a200; --danger:#e0556b;
+    --soft:#eef2ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);font-size:14px}
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;background:var(--panel);
+    border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  header .logo{font-weight:700;font-size:16px;letter-spacing:.3px}
+  header .logo span{color:var(--brand)}
+  nav{display:flex;gap:4px}
+  nav button{background:none;border:none;padding:8px 14px;border-radius:9px;color:var(--muted);cursor:pointer;font-size:14px}
+  nav button.active{background:var(--soft);color:var(--brand-d);font-weight:600}
+  .wrap{max-width:1080px;margin:22px auto;padding:0 22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px;
+    box-shadow:0 1px 2px rgba(20,30,60,.04)}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .stat .n{font-size:26px;font-weight:700}
+  .stat .l{color:var(--muted);margin-top:4px}
+  h2{margin:0 0 14px;font-size:17px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .spacer{flex:1}
+  button.btn{background:var(--brand);color:#fff;border:none;border-radius:9px;padding:9px 16px;cursor:pointer;font-size:14px}
+  button.btn:hover{background:var(--brand-d)}
+  button.ghost{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 14px;cursor:pointer}
+  button.ghost:hover{border-color:var(--brand)}
+  button.danger{background:#fff;border:1px solid var(--danger);color:var(--danger);border-radius:9px;padding:6px 12px;cursor:pointer}
+  input,textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:14px;
+    font-family:inherit;background:#fff;color:var(--ink)}
+  textarea{min-height:120px;resize:vertical;line-height:1.5}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}
+  th{color:var(--muted);font-weight:600;background:#fafbfe}
+  tr:hover td{background:#fafbff}
+  .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;background:var(--soft);color:var(--brand-d)}
+  .tag.g{background:#e8f7ef;color:var(--ok)}
+  .tag.w{background:#fdf5e0;color:var(--warn)}
+  .tag.d{background:#fdeaee;color:var(--danger)}
+  .modal{position:fixed;inset:0;background:rgba(20,30,60,.35);display:none;align-items:center;justify-content:center;z-index:50}
+  .modal.show{display:flex}
+  .modal .box{background:#fff;border-radius:16px;padding:22px;width:520px;max-width:92vw;max-height:88vh;overflow:auto}
+  .login{max-width:380px;margin:14vh auto;padding:28px}
+  .login .logo{text-align:center;font-size:20px;font-weight:700;margin-bottom:18px}
+  .login .logo span{color:var(--brand)}
+  .hint{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.6}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1f2733;color:#fff;padding:11px 18px;
+    border-radius:10px;opacity:0;transition:.25s;z-index:99;font-size:13px}
+  .toast.show{opacity:1}
+  .err{color:var(--danger);font-size:13px;margin-top:8px}
+  pre{background:#0f1420;color:#d7e2ff;padding:12px;border-radius:10px;overflow:auto;font-size:12px;line-height:1.5}
+  .pill{font-size:12px;color:var(--muted)}
+  .hidden{display:none}
+  .flexcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+</style>
+</head>
+<body>
+
+<div id="login" class="card login hidden">
+  <div class="logo">玩偶<span>AI</span> 管理后台</div>
+  <label>管理员密码</label>
+  <input id="pw" type="password" placeholder="请输入密码" autocomplete="current-password" />
+  <div id="loginErr" class="err"></div>
+  <button class="btn" style="width:100%;margin-top:16px" onclick="doLogin()">登录</button>
+  <div class="hint">单人密码狗：本后台仅本机/内网访问，请勿暴露公网。</div>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="logo">玩偶<span>AI</span> 管理后台</div>
+    <nav>
+      <button data-tab="dash" class="active" onclick="switchTab('dash')">仪表盘</button>
+      <button data-tab="rg" onclick="switchTab('rg')">角色组</button>
+      <button data-tab="dev" onclick="switchTab('dev')">设备</button>
+      <button data-tab="resolve" onclick="switchTab('resolve')">解析测试</button>
+      <button data-tab="prov" onclick="switchTab('prov')">API服务</button>
+      <button data-tab="set" onclick="switchTab('set')">设置</button>
+    </nav>
+    <button class="ghost" onclick="doLogout()">退出</button>
+  </header>
+
+  <div class="wrap">
+    <!-- DASHBOARD -->
+    <section id="tab-dash">
+      <div class="grid4" id="statCards"></div>
+      <div class="card">
+        <h2>快速说明</h2>
+        <div class="hint" style="font-size:13px;color:var(--ink);line-height:1.8">
+          固件对设备<b>角色无关</b>（仅烧 wss 地址 + 以 MAC 作 device-id）。设备连入时，服务端按
+          <b>MAC → 角色组</b> 查到对应 system_prompt（及后期 RAG），生成角色化回复。未绑定 MAC 走
+          <b>默认角色组</b>（在「设置」页显式指定）。流程：先在「角色组」写好提示词并置为「启用」，
+          再到「设备」用 CSV（<code>mac,role_group</code>）批量导入绑定，或单台录入。
+        </div>
+      </div>
+    </section>
+
+    <!-- ROLE GROUPS -->
+    <section id="tab-rg" class="hidden">
+      <div class="card">
+        <div class="row"><h2 style="margin:0">角色组（5 个角色 = 5 个组）</h2><div class="spacer"></div>
+          <button class="btn" onclick="openRgModal()">+ 新建角色组</button></div>
+        <table style="margin-top:12px">
+          <thead><tr><th>组名(name)</th><th>展示名</th><th>提示词</th><th>音色</th><th>LLM</th><th>RAG</th><th>设备数</th><th>状态</th><th></th></tr></thead>
+          <tbody id="rgBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- DEVICES -->
+    <section id="tab-dev" class="hidden">
+      <div class="card">
+        <div class="row"><h2 style="margin:0">设备（MAC 绑定）</h2><div class="spacer"></div>
+          <button class="ghost" onclick="openDevModal()">+ 单台录入</button>
+          <label class="ghost" style="margin:0;padding:8px 14px;cursor:pointer">导入 CSV<input id="csvFile" type="file" accept=".csv" style="display:none" onchange="importCsv()"></label>
+          <button class="ghost" onclick="exportCsv()">导出 CSV</button>
+        </div>
+        <div class="hint">CSV 列：<code>mac, role_group</code>（可选 <code>batch_no, notes</code>）。role_group 不存在会自动建草稿组。</div>
+        <div class="row" style="margin:12px 0">
+          <input id="devSearch" placeholder="搜索 MAC / 批次 / 备注" style="max-width:320px" oninput="loadDevices()" />
+          <select id="devRgFilter" onchange="loadDevices()" style="max-width:200px"></select>
+        </div>
+        <table>
+          <thead><tr><th>MAC</th><th>角色组</th><th>批次</th><th>状态</th><th>最后在线</th><th>备注</th><th></th></tr></thead>
+          <tbody id="devBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- RESOLVE TEST -->
+    <section id="tab-resolve" class="hidden">
+      <div class="card">
+        <h2>MAC → 角色组 解析测试</h2>
+        <div class="row"><input id="resMac" placeholder="输入设备 MAC / device-id（任意分隔符均可）" style="max-width:420px" />
+          <button class="btn" onclick="testResolve()">解析</button></div>
+        <pre id="resOut" style="margin-top:14px">// 结果将在此显示</pre>
+      </div>
+    </section>
+
+    <!-- PROVIDERS (商用 API 档案) -->
+    <section id="tab-prov" class="hidden">
+      <div class="card">
+        <div class="row"><h2 style="margin:0">商用 API 服务商档案</h2><div class="spacer"></div>
+          <button class="btn" onclick="openProvModal()">+ 新建档案</button></div>
+        <div class="hint">切换 = 修改 active 指针写入服务端唯一真源 <code>data/api_providers.yaml</code>；
+          xiaozhi-server 每 3 秒自动检测并热重建（<b>无需重启</b>，仅影响新建连接，在线连接自然过渡）。</div>
+        <div class="row" style="margin:12px 0" id="provKindTabs"></div>
+        <table>
+          <thead><tr><th>档案名</th><th>关键信息</th><th>推理缓存</th><th>状态</th><th></th></tr></thead>
+          <tbody id="provBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="row"><h2 style="margin:0">全局配置块（OpenViking / 插件）</h2><div class="spacer"></div>
+          <button class="btn" onclick="saveProvMisc()">保存全局块</button></div>
+        <div class="flexcols" style="margin-top:10px">
+          <div><label>OpenVikingContext（云端记忆/知识库）</label><textarea id="provOv" style="min-height:150px"></textarea></div>
+          <div><label>plugins（插件 API）</label><textarea id="provPlugins" style="min-height:150px"></textarea></div>
+        </div>
+        <div class="hint">密钥显示已打码（••••尾4位）；提交时留空或保持打码值即不修改原值。</div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-set" class="hidden">
+      <div class="card">
+        <h2>默认角色组</h2>
+        <div class="row">
+          <select id="setDefaultRg" style="max-width:320px"></select>
+          <button class="btn" onclick="saveDefaultRg()">保存</button>
+        </div>
+        <div class="hint">陌生 MAC 首次连入时自动登记并绑定到该角色组。留空则回退到「启用中、id 最小」的角色组。
+          当前生效：<b id="setDefaultRgNow">-</b></div>
+      </div>
+      <div class="card">
+        <h2>系统设置</h2>
+        <div class="hint" style="font-size:13px;color:var(--ink);line-height:1.9">
+          <b>当前服务端栈（火山方舟 Agent Plan 全托管）：</b><br/>
+          LLM：<code>DoubaoPlanLLM</code>（doubao-seed-2.0-mini）｜ TTS：<code>VolcesPlanTTS</code>（seed-tts-2.0）｜ ASR：<code>VolcesPlanASR</code>（sauc）<br/>
+          无本地 Ollama / FunASR 推理，全部走火山方舟云 API。<br/><br/>
+          <b>解析接口（供小智服务端调用，无需鉴权）：</b><br/>
+          <code>GET http://127.0.0.1:8787/api/resolve?device_id=&lt;MAC&gt;</code><br/><br/>
+          <b>服务端集成：</b>xiaozhi-esp32-server 的 <code>core/connection.py</code> 已打补丁，在
+          <code>_init_prompt_enhancement</code> 调用 <code>doll_role_resolver.resolve(device_id)</code>，
+          命中则返回该角色组 <code>system_prompt</code>（及 <code>tts_voice</code> 音色覆盖）；未命中走默认提示词。<br/><br/>
+          <b>单人密码：</b>当前密码由环境变量 <code>DOLL_ADMIN_PASSWORD</code> 控制（默认 <code>doll-admin-2026</code>，请尽快修改）。
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- RG MODAL -->
+<div id="rgModal" class="modal">
+  <div class="box">
+    <h2 id="rgModalTitle">新建角色组</h2>
+    <input id="rgId" type="hidden" />
+    <label>组名 name（CSV 的 role_group 字段，唯一）</label>
+    <input id="rgName" placeholder="如 star-bear" />
+    <label>展示名 display_name</label>
+    <input id="rgDisplay" placeholder="如 星宝小熊" />
+    <label>角色人格提示词 system_prompt（纯提示词阶段核心）</label>
+    <textarea id="rgPrompt" placeholder="你是星宝小熊，一只温柔治愈的玩偶……"></textarea>
+    <div class="flexcols">
+      <div><label>问候语 greeting</label><input id="rgGreeting" placeholder="你好呀，我是星宝~" /></div>
+      <div><label>TTS 音色 tts_voice（火山方舟音色 ID，留空用默认）</label><input id="rgVoice" placeholder="ICL_uranus_zh_male_chengshuzongcai_tob" /></div>
+    </div>
+    <div class="flexcols">
+      <div><label>LLM 模型 llm_model（留空用默认）</label><input id="rgModel" placeholder="doubao-seed-2.0-mini" /></div>
+      <div><label>状态</label>
+        <select id="rgStatus"><option value="draft">草稿 draft</option><option value="active">启用 active</option><option value="archived">归档 archived</option></select>
+      </div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input id="rgRag" type="checkbox" style="width:auto" /> 启用 RAG（Chroma 向量检索，后期）</label>
+    <div class="row" style="margin-top:18px"><div class="spacer"></div>
+      <button class="ghost" onclick="closeModal('rgModal')">取消</button>
+      <button class="btn" onclick="saveRg()">保存</button></div>
+  </div>
+</div>
+
+<!-- DEV MODAL -->
+<div id="devModal" class="modal">
+  <div class="box">
+    <h2 id="devModalTitle">单台录入设备</h2>
+    <input id="devId" type="hidden" />
+    <label>MAC（任意分隔符，自动归一化）</label>
+    <input id="devMac" placeholder="如 24:6F:28:AB:CD:EF" />
+    <label>角色组 role_group（name）</label>
+    <select id="devRg"></select>
+    <label>批次 batch_no</label><input id="devBatch" />
+    <label>备注 notes</label><input id="devNotes" />
+    <div class="row" style="margin-top:18px"><div class="spacer"></div>
+      <button class="ghost" onclick="closeModal('devModal')">取消</button>
+      <button class="btn" onclick="saveDev()">保存</button></div>
+  </div>
+</div>
+
+<!-- PROV MODAL -->
+<div id="provModal" class="modal">
+  <div class="box">
+    <h2 id="provModalTitle">新建 API 档案</h2>
+    <input id="provOrigName" type="hidden" />
+    <div class="flexcols">
+      <div><label>类别</label><select id="provKind" onchange="renderProvFields()">
+        <option value="llm">LLM</option><option value="tts">TTS</option>
+        <option value="asr">ASR</option><option value="memory">Memory</option>
+        <option value="embedding">Embedding</option></select></div>
+      <div><label>档案名（唯一标识）</label><input id="provName" placeholder="如 ark_cache_dedicated" /></div>
+    </div>
+    <div id="provFields"></div>
+    <label style="display:flex;align-items:center;gap:8px;margin-top:10px" id="provCacheWrap">
+      <input id="provCache" type="checkbox" style="width:auto" /> 开启方舟推理缓存 prompt_cache（需该模型已在控制台开通「推理(缓存)」服务）
+    </label>
+    <label>扩展参数（JSON，可选；与上方字段深合并，优先级更高）</label>
+    <textarea id="provExtra" style="min-height:70px" placeholder='{"enable_cache": true, "cache_dir": "tmp/tts_cache"}'></textarea>
+    <div class="row" style="margin-top:18px"><div class="spacer"></div>
+      <button class="ghost" onclick="closeModal('provModal')">取消</button>
+      <button class="btn" onclick="saveProv()">保存</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const apiUrl = p => '/doll-admin' + p;
+const API = (p, o={}) => fetch(apiUrl(p), {credentials:'include', ...o,
+  headers: { ...(o.headers||{}), 'Content-Type':'application/json' }});
+let STATE = { rgs: [] };
+
+function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200); }
+function switchTab(t){ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b.dataset.tab===t));
+  ['dash','rg','dev','resolve','prov','set'].forEach(s=>document.getElementById('tab-'+s).classList.toggle('hidden', s!==t));
+  if(t==='dash') loadStats(); if(t==='rg') loadRgs(); if(t==='dev'){loadRgs();loadDevices();}
+  if(t==='prov') loadProviders(); if(t==='set') loadSettings(); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+
+async function checkAuth(){
+  const r = await API('/api/me'); const j = await r.json();
+  if(j.authenticated){ document.getElementById('app').classList.remove('hidden'); switchTab('dash'); }
+  else document.getElementById('login').classList.remove('hidden');
+}
+async function doLogin(){ const pw=document.getElementById('pw').value;
+  const r=await API('/api/login',{method:'POST',body:JSON.stringify({password:pw})});
+  if(r.ok){ document.getElementById('login').classList.add('hidden'); document.getElementById('app').classList.remove('hidden'); switchTab('dash'); }
+  else { const e=await r.json(); document.getElementById('loginErr').textContent=e.detail||'登录失败'; } }
+async function doLogout(){ await API('/api/logout',{method:'POST'}); location.reload(); }
+
+async function loadStats(){ const r=await API('/api/stats'); const s=await r.json();
+  const win=Math.round((s.online_window_sec||0)/60);
+  document.getElementById('statCards').innerHTML = [
+    ['角色组', s.role_groups], ['设备总数', s.devices], ['已绑定', s.bound], ['在线', s.online]
+  ].map(([l,n])=>`<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('')
+  + `<div class="hint" style="grid-column:1/-1">「在线」= 最近 ${win} 分钟内有连接记录，超时自动转离线。
+     旧版把 status 永久置为 online 且从不回落，导致 9 台全部显示在线。</div>`; }
+
+const ST = {draft:['草稿','w'], active:['启用','g'], archived:['归档','d']};
+function statusTag(s){ const e=ST[s];
+  return e ? `<span class="tag ${e[1]}">${e[0]}</span>`
+           : `<span class="tag w" title="未识别的状态值">未知:${s||'空'}</span>`; }
+function safeStatus(s){ return ST[s] ? s : 'draft'; }
+
+async function loadRgs(){ const r=await API('/api/role-groups'); STATE.rgs=await r.json();
+  document.getElementById('rgBody').innerHTML = STATE.rgs.map(g=>`
+    <tr><td><b>${g.name}</b></td><td>${g.display_name||''}</td>
+      <td>${g.system_prompt?('<span class="tag g">已配</span>'):('<span class="tag w">空</span>')}</td>
+      <td>${g.tts_voice||'-'}</td><td>${g.llm_model||'-'}</td>
+      <td>${g.rag_enabled?'<span class="tag g">开</span>':'<span class="tag">关</span>'}</td>
+      <td>${g.device_count}</td>
+      <td>${statusTag(g.status)}</td>
+      <td><button class="ghost" onclick="openRgModal(${g.id})">编辑</button>
+          <button class="danger" onclick="delRg(${g.id})">删</button></td></tr>`).join('');
+  // fill selects
+  const opts='<option value="">全部角色组</option>'+STATE.rgs.map(g=>`<option value="${g.id}">${g.name}</option>`).join('');
+  document.getElementById('devRgFilter').innerHTML=opts;
+  const named=STATE.rgs.map(g=>`<option value="${g.name}">${g.name}</option>`).join('');
+  document.getElementById('devRg').innerHTML=named;
+  const ds=document.getElementById('setDefaultRg');
+  if(ds) ds.innerHTML='<option value="">（未设置 · 回退到启用中的第一条）</option>'+named; }
+
+function openRgModal(id){ const m=document.getElementById('rgModal'); m.classList.add('show');
+  if(id){ const g=STATE.rgs.find(x=>x.id===id);
+    document.getElementById('rgModalTitle').textContent='编辑角色组';
+    document.getElementById('rgId').value=g.id; document.getElementById('rgName').value=g.name;
+    document.getElementById('rgDisplay').value=g.display_name||'';
+    document.getElementById('rgPrompt').value=g.system_prompt||'';
+    document.getElementById('rgGreeting').value=g.greeting||'';
+    document.getElementById('rgVoice').value=g.tts_voice||'';
+    document.getElementById('rgModel').value=g.llm_model||'';
+    document.getElementById('rgStatus').value=safeStatus(g.status);
+    document.getElementById('rgRag').checked=!!g.rag_enabled;
+  } else { document.getElementById('rgModalTitle').textContent='新建角色组';
+    ['rgId','rgName','rgDisplay','rgPrompt','rgGreeting','rgVoice','rgModel'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('rgStatus').value='draft'; document.getElementById('rgRag').checked=false; } }
+
+async function saveRg(){ const id=document.getElementById('rgId').value;
+  const data={ name:document.getElementById('rgName').value.trim(),
+    display_name:document.getElementById('rgDisplay').value.trim(),
+    system_prompt:document.getElementById('rgPrompt').value,
+    greeting:document.getElementById('rgGreeting').value.trim(),
+    tts_voice:document.getElementById('rgVoice').value.trim(),
+    llm_model:document.getElementById('rgModel').value.trim(),
+    status:document.getElementById('rgStatus').value,
+    rag_enabled:document.getElementById('rgRag').checked };
+  if(!data.name){ toast('组名必填'); return; }
+  const r = id ? await API('/api/role-groups/'+id,{method:'PUT',body:JSON.stringify(data)})
+               : await API('/api/role-groups',{method:'POST',body:JSON.stringify(data)});
+  if(r.ok){ closeModal('rgModal'); toast('已保存'); loadRgs(); } else { const e=await r.json(); toast(e.detail||'保存失败'); } }
+
+async function delRg(id){ if(!confirm('确认删除该角色组？')) return;
+  const r=await API('/api/role-groups/'+id,{method:'DELETE'}); if(r.ok){ toast('已删除'); loadRgs(); } }
+
+function relTime(s){ if(!s) return '从未连接';
+  const t=new Date(s.replace(' ','T')+'Z'); if(isNaN(t)) return s;
+  const d=Math.floor((Date.now()-t)/1000);
+  if(d<60) return '刚刚'; if(d<3600) return Math.floor(d/60)+' 分钟前';
+  if(d<86400) return Math.floor(d/3600)+' 小时前'; return Math.floor(d/86400)+' 天前'; }
+
+async function loadDevices(){ const q=document.getElementById('devSearch').value.trim();
+  const rg=document.getElementById('devRgFilter').value;
+  let url='/api/devices?'; if(rg) url+='role_group_id='+rg+'&'; if(q) url+='q='+encodeURIComponent(q);
+  const r=await API(url); const rows=await r.json(); STATE.devs=rows;
+  document.getElementById('devBody').innerHTML = rows.map(d=>`
+    <tr><td><b style="font-family:var(--font-mono)">${d.mac_fmt||d.mac}</b></td>
+      <td>${d.role_group_name?('<span class="tag">'+d.role_group_name+'</span>'):'<span class="tag w">未绑定</span>'}</td>
+      <td>${d.batch_no||'-'}</td>
+      <td>${d.online?'<span class="tag g">在线</span>':'<span class="tag">离线</span>'}</td>
+      <td title="${d.last_seen_at||''}">${relTime(d.last_seen_at)}</td><td>${d.notes||''}</td>
+      <td><button class="ghost" onclick="openDevModal(${d.id})">改绑</button>
+          <button class="danger" onclick="delDev(${d.id})">删</button></td></tr>`).join(''); }
+
+function openDevModal(id){ document.getElementById('devModal').classList.add('show');
+  const d = id ? (STATE.devs||[]).find(x=>x.id===id) : null;
+  document.getElementById('devId').value = d ? d.id : '';
+  document.getElementById('devModalTitle').textContent = d ? ('改绑设备 · '+(d.mac_fmt||d.mac)) : '单台录入设备';
+  const macEl=document.getElementById('devMac');
+  macEl.value = d ? (d.mac_fmt||d.mac) : ''; macEl.disabled = !!d;
+  document.getElementById('devRg').value = d ? (d.role_group_name||'') : '';
+  document.getElementById('devBatch').value = d ? (d.batch_no||'') : '';
+  document.getElementById('devNotes').value = d ? (d.notes||'') : ''; }
+
+async function saveDev(){ const id=document.getElementById('devId').value;
+  const mac=document.getElementById('devMac').value.trim();
+  const body={ role_group:document.getElementById('devRg').value,
+    batch_no:document.getElementById('devBatch').value.trim(), notes:document.getElementById('devNotes').value.trim() };
+  let r;
+  if(id){ r=await API('/api/devices/'+id,{method:'PUT',body:JSON.stringify(body)}); }
+  else { if(!mac){ toast('MAC 必填'); return; }
+         r=await API('/api/devices',{method:'POST',body:JSON.stringify({mac, ...body})}); }
+  if(r.ok){ closeModal('devModal'); toast(id?'已改绑':'已录入'); loadDevices(); loadRgs(); }
+  else { const e=await r.json(); toast(e.detail||'操作失败'); } }
+async function delDev(id){ if(!confirm('确认删除该设备？')) return;
+  const r=await API('/api/devices/'+id,{method:'DELETE'}); if(r.ok){ toast('已删除'); loadDevices(); } }
+
+async function importCsv(){ const f=document.getElementById('csvFile').files[0]; if(!f) return;
+  const fd=new FormData(); fd.append('file', f);
+  const r=await fetch(apiUrl('/api/devices/import'),{method:'POST',credentials:'include',body:fd});
+  const j=await r.json();
+  if(r.ok){ let m=`导入 ${j.imported} 条`; if(j.created_groups.length) m+=`；自动新建组 ${j.created_groups.join(',')}`;
+    if(j.errors.length) m+=`；${j.errors.length} 条错误`; toast(m); loadDevices(); loadRgs(); }
+  else toast(j.detail||'导入失败');
+  document.getElementById('csvFile').value=''; }
+function exportCsv(){ window.open(apiUrl('/api/devices/export'),'_blank'); }
+
+// ---------------- settings ----------------
+async function loadSettings(){
+  await loadRgs();
+  const r=await API('/api/settings'); if(!r.ok){toast('读取设置失败');return;}
+  const j=await r.json();
+  document.getElementById('setDefaultRg').value = j.default_role_group||'';
+  document.getElementById('setDefaultRgNow').textContent =
+    j.default_role_group || (j.env_default_rg ? `${j.env_default_rg}（环境变量）` : '（未设置，回退到启用中第一条）');
+}
+async function saveDefaultRg(){
+  const v=document.getElementById('setDefaultRg').value;
+  const r=await API('/api/settings',{method:'PUT',body:JSON.stringify({default_role_group:v})});
+  if(r.ok){ toast('已保存'); loadSettings(); } else { const e=await r.json(); toast(e.detail||'保存失败'); }
+}
+
+async function testResolve(){ const mac=document.getElementById('resMac').value.trim();
+  const r=await API('/api/resolve-test?device_id='+encodeURIComponent(mac)); const j=await r.json();
+  document.getElementById('resOut').textContent = JSON.stringify(j, null, 2); }
+
+// ---------------- providers（商用 API 档案） ----------------
+const PROV_KINDS = [['llm','LLM'],['tts','TTS'],['asr','ASR'],['memory','Memory'],['embedding','Embedding']];
+const PROV_FIELDS = {
+  llm: [ ['type','type','text','openai'],
+    ['base_url','base_url','text','https://ark.cn-beijing.volces.com/api/plan/v3'],
+    ['model_name','model_name','text',''], ['api_key','api_key（留空=保持不变）','password',''] ],
+  tts: [ ['type','type','text','volces_plan_tts'],
+    ['ws_url','ws_url','text','wss://openspeech.bytedance.com/api/v3/plan/tts/bidirection'],
+    ['api_key','api_key（留空=保持不变）','password',''],
+    ['resource_id','resource_id','text','seed-tts-2.0'], ['speaker','speaker 音色ID','text',''] ],
+  asr: [ ['type','type','text','volces_plan_asr'],
+    ['ws_url','ws_url','text','wss://openspeech.bytedance.com/api/v3/plan/sauc/bigmodel_async'],
+    ['api_key','api_key（留空=保持不变）','password',''],
+    ['resource_id','resource_id','text','volc.seedasr.sauc.duration'] ],
+  memory: [ ['type','type','text','mem_openviking'], ['llm','llm 引用','text','DoubaoPlanLLM'] ],
+  embedding: [ ['provider','provider (local/volc)','text','local'],
+    ['model','model','text','doubao-embedding-text-240515'],
+    ['base_url','base_url','text','https://ark.cn-beijing.volces.com/api/v3/embeddings'],
+    ['api_key','api_key（留空=继承LLM key）','password',''] ],
+};
+let PROV = { doc: {active:{}, llm:{}, tts:{}, asr:{}, memory:{}, embedding:{}}, kind:'llm' };
+
+async function loadProviders(){
+  const r=await API('/api/providers'); if(!r.ok){toast('读取档案失败');return;}
+  const j=await r.json(); PROV.doc=j.doc||{active:{}};
+  document.getElementById('provKindTabs').innerHTML = PROV_KINDS.map(([k,l])=>
+    `<button class="${PROV.kind===k?'btn':'ghost'}" onclick="switchProvKind('${k}')">${l}</button>`).join('');
+  renderProvTable();
+  const m=await (await API('/api/providers-misc')).json();
+  document.getElementById('provOv').value = JSON.stringify(m.openviking||{}, null, 2);
+  document.getElementById('provPlugins').value = JSON.stringify(m.plugins||{}, null, 2);
+}
+function switchProvKind(k){ PROV.kind=k;
+  document.getElementById('provKindTabs').innerHTML = PROV_KINDS.map(([kk,l])=>
+    `<button class="${PROV.kind===kk?'btn':'ghost'}" onclick="switchProvKind('${kk}')">${l}</button>`).join('');
+  renderProvTable(); }
+function provSummary(p){
+  const host=u=>{try{return new URL(u).host}catch(e){return u||'-'}};
+  if(PROV.kind==='llm') return `${p.model_name||'-'}</br><span class="pill">${host(p.base_url)}</span>`;
+  if(PROV.kind==='tts'||PROV.kind==='asr') return `${p.resource_id||p.type||'-'}</br><span class="pill">${host(p.ws_url)}</span>`;
+  if(PROV.kind==='memory') return p.type||'-';
+  return `${p.provider||'-'} ${p.model?'· '+p.model:''}`;
+}
+function renderProvTable(){
+  const pool=PROV.doc[PROV.kind]||{}; const act=(PROV.doc.active||{})[PROV_KINDS.find(x=>x[0]===PROV.kind)[1]];
+  document.getElementById('provBody').innerHTML = Object.keys(pool).length ? Object.entries(pool).map(([n,p])=>`
+    <tr><td><b>${n}</b></td><td>${provSummary(p)}</td>
+      <td>${PROV.kind==='llm'?((p.prompt_cache?'<span class="tag g">缓存开</span>':'<span class="tag w">关</span>')):'-'}</td>
+      <td>${act===n?'<span class="tag g">● 生效中</span>':'<span class="tag">备用</span>'}</td>
+      <td>${act===n?'':`<button class="ghost" onclick="activateProv('${n}')">启用</button> `}
+          <button class="ghost" onclick="openProvModal('${n}')">编辑</button>
+          <button class="danger" onclick="delProv('${n}')">删</button></td></tr>`).join('')
+    : '<tr><td colspan="5" class="pill">该类别暂无档案，点击右上角新建</td></tr>';
+}
+function renderProvFields(){
+  const k=document.getElementById('provKind').value;
+  document.getElementById('provCacheWrap').style.display = k==='llm'?'flex':'none';
+  document.getElementById('provFields').innerHTML = PROV_FIELDS[k].map(([id,label,typ,ph])=>
+    `<label>${label}</label><input id="pf_${id}" type="${typ}" placeholder="${ph}" />`).join('');
+}
+function openProvModal(name){
+  const m=document.getElementById('provModal'); m.classList.add('show');
+  const editing=!!name;
+  document.getElementById('provModalTitle').textContent = editing?`编辑档案：${name}`:'新建 API 档案';
+  document.getElementById('provOrigName').value = editing?name:'';
+  document.getElementById('provName').value = editing?name:'';
+  document.getElementById('provKind').value = PROV.kind;
+  renderProvFields();
+  const p = editing?(PROV.doc[PROV.kind]||{})[name]||{}:{};
+  PROV_FIELDS[PROV.kind].forEach(([id])=>{
+    const el=document.getElementById('pf_'+id); let v=p[id];
+    if(el.type==='password') v='';
+    el.value = v!=null?v:(document.getElementById('pf_'+id).placeholder===''? '':'');});
+  // 默认值兜底：空字段填 placeholder 示例
+  PROV_FIELDS[PROV.kind].forEach(([id,,,ph])=>{
+    const el=document.getElementById('pf_'+id);
+    if(!el.value && !editing && ph && el.type!=='password') el.value=ph; });
+  document.getElementById('provCache').checked = !!(editing&&p.prompt_cache);
+  const known=new Set(['name'].concat(PROV_FIELDS[PROV.kind].map(f=>f[0])));
+  const extra={}; Object.entries(p||{}).forEach(([k2,v2])=>{if(!known.has(k2)&&k2!=='prompt_cache')extra[k2]=v2;});
+  document.getElementById('provExtra').value = Object.keys(extra).length?JSON.stringify(extra,null,2):'';
+}
+async function saveProv(){
+  const kind=document.getElementById('provKind').value;
+  const orig=document.getElementById('provOrigName').value;
+  const name=document.getElementById('provName').value.trim();
+  if(!name){toast('档案名必填');return;}
+  let params={};
+  PROV_FIELDS[kind].forEach(([id])=>{
+    const el=document.getElementById('pf_'+id);
+    params[id]= el.type==='number'? Number(el.value):el.value.trim(); });
+  if(kind==='llm') params.prompt_cache=document.getElementById('provCache').checked;
+  try{ const ex=document.getElementById('provExtra').value.trim();
+    if(ex) Object.assign(params, JSON.parse(ex)); }catch(e){toast('扩展参数不是合法 JSON');return;}
+  const url = orig&&orig!==name ? `/api/providers/${kind}/${encodeURIComponent(orig)}`
+                               : `/api/providers/${kind}/${encodeURIComponent(name)}`;
+  const r=await API(url,{method:'PUT',body:JSON.stringify(params)});
+  if(r.ok){ closeModal('provModal'); toast(orig&&orig!==name?'已保存为新档案 '+name+'（旧档案保留）':'档案已保存'); loadProviders(); }
+  else { const e=await r.json(); toast(e.detail||'保存失败'); }
+}
+async function activateProv(name){
+  const r=await API(`/api/providers/${PROV.kind}/${encodeURIComponent(name)}/activate`,{method:'POST'});
+  if(r.ok){ toast(`已切换到 ${name}，服务端≤5秒内热生效`); loadProviders(); }
+  else { const e=await r.json(); toast(e.detail||'切换失败'); }
+}
+async function delProv(name){
+  if(!confirm(`确认删除档案 ${name}？`)) return;
+  const r=await API(`/api/providers/${PROV.kind}/${encodeURIComponent(name)}`,{method:'DELETE'});
+  if(r.ok){ toast('已删除'); loadProviders(); } else { const e=await r.json(); toast(e.detail||'删除失败'); }
+}
+async function saveProvMisc(){
+  try{
+    const ov=JSON.parse(document.getElementById('provOv').value||'{}');
+    const pl=JSON.parse(document.getElementById('provPlugins').value||'{}');
+    const r=await API('/api/providers-misc',{method:'PUT',body:JSON.stringify({openviking:ov,plugins:pl})});
+    if(r.ok) toast('全局块已保存'); else {const e=await r.json(); toast(e.detail||'保存失败');}
+  }catch(e){ toast('JSON 格式错误：'+e.message); }
+}
+
+document.getElementById('pw').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+checkAuth();
+</script>
+</body>
+</html>

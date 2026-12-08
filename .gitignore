@@ -1,0 +1,35 @@
+# ===== 密钥与凭据 =====
+.env
+.env.save
+.envexit
+**/deployment.env
+*.key
+*.pem
+
+# ===== 数据库与运行数据 =====
+*.db
+*.db-*
+*.db.*
+**/data/memory/
+**/data/usage/
+**/data/rag_index/
+**/data/bin/
+
+# ===== 日志与缓存 =====
+**/tmp/
+**/*.log
+
+# ===== 备份与编译产物 =====
+*.bak
+*.bak-*
+*.bak.*
+__pycache__/
+*.pyc
+
+# ===== 音频/模型/媒体（体积大或有版权） =====
+**/music/
+**/models/
+
+# ===== 本地配置（部署时按 .example 生成） =====
+**/data/.config.yaml
+**/data/api_providers.yaml

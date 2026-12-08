@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>doll-admin · 角色卡 · 小洛克精灵</title>
+<style>
+/* ===================== Design Tokens（来自 design-tokens.css） ===================== */
+:root {
+  --bg:#F4F8F9; --surface:#FFFFFF; --surface-warm:#ECF6F7;
+  --fg:#102A30; --fg-2:#34484E; --muted:#5A7178; --meta:#5E767C;
+  --border:#D9E7E9; --border-soft:#EAF2F3;
+  --accent:#0C9FAB; --accent-hover:#0A8B96; --accent-active:#087680;
+  --accent-strong:#0B7E8A; --accent-on:#FFFFFF; --accent-warm:#FF8A3D; --accent-warm-hover:#F2742A;
+  --success:#1F9D6B; --warn:#C98A1E; --danger:#D6453F;
+  --font-display:"Noto Sans SC","Source Han Sans SC","PingFang SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:"Noto Sans SC","Source Han Sans SC","PingFang SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono","Fira Code",ui-monospace,monospace;
+  --text-xs:.75rem; --text-sm:.875rem; --text-base:1rem; --text-lg:1.125rem; --text-xl:1.25rem; --text-2xl:1.5rem; --text-3xl:2rem; --text-4xl:2.5rem;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px; --space-10:40px; --space-12:48px;
+  --radius-sm:8px; --radius-md:12px; --radius-lg:16px; --radius-pill:9999px;
+  --elev-flat:none; --elev-ring:0 0 0 1px var(--border);
+  --elev-raised:0 1px 2px rgba(16,42,48,.04),0 6px 16px rgba(16,42,48,.06);
+  --focus-ring:0 0 0 3px rgba(12,159,171,.35);
+  --motion-fast:150ms; --motion-base:200ms; --ease-standard:cubic-bezier(.2,0,0,1);
+}
+/* ===================== Base ===================== */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--font-body);
+  font-size:var(--text-base); line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+a{color:inherit; text-decoration:none}
+/* ===================== Icons (Lucide, stroke=currentColor) ===================== */
+.icon{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:0 0 auto}
+.icon--16{width:16px; height:16px}
+.icon--24{width:24px; height:24px}
+/* ===================== Shell ===================== */
+.shell{display:grid; grid-template-columns:240px 1fr; min-height:100vh}
+.sidebar{background:var(--surface); border-right:1px solid var(--border); padding:var(--space-6); display:flex; flex-direction:column; gap:var(--space-2)}
+.brand{display:flex; align-items:center; gap:var(--space-3); padding-bottom:var(--space-5); border-bottom:1px solid var(--border-soft); margin-bottom:var(--space-3)}
+.brand__mark{width:36px; height:36px; border-radius:var(--radius-sm); background:var(--accent); color:var(--accent-on); display:grid; place-items:center}
+.brand__name{font-weight:590; font-size:var(--text-lg)}
+.brand__sub{font-size:var(--text-xs); color:var(--muted)}
+.nav{display:flex; flex-direction:column; gap:var(--space-1)}
+.nav__item{display:flex; align-items:center; gap:var(--space-3); padding:var(--space-3); border-radius:var(--radius-sm); color:var(--fg-2); font-size:var(--text-sm); min-height:44px}
+.nav__item:hover{background:var(--surface-warm)}
+.nav__item.is-active{background:var(--surface-warm); color:var(--accent); font-weight:510; box-shadow:inset 3px 0 0 var(--accent)}
+.nav__item:focus-visible{outline:none; box-shadow:var(--focus-ring)}
+.main{padding:var(--space-8); max-width:var(--container-max,1120px); margin:0 auto; width:100%}
+.page-head{display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-4); margin-bottom:var(--space-6); flex-wrap:wrap}
+.page-head h1{font-family:var(--font-display); font-size:var(--text-2xl); margin:0; letter-spacing:-.01em}
+.page-head p{margin:0; color:var(--muted); font-size:var(--text-sm)}
+/* ===================== Grid ===================== */
+.grid{display:grid; grid-template-columns:minmax(320px,420px) 1fr; gap:var(--space-6); align-items:start}
+/* ===================== Role Card ===================== */
+.card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--elev-raised); padding:var(--space-6); display:flex; flex-direction:column; gap:var(--space-5)}
+.card__head{display:flex; gap:var(--space-4); align-items:center}
+.avatar{width:88px; height:88px; border-radius:var(--radius-pill); background:var(--accent); color:var(--accent-on); display:grid; place-items:center; flex:0 0 auto}
+.card__id{flex:1; min-width:0}
+.card__name{font-family:var(--font-display); font-size:var(--text-2xl); font-weight:590; letter-spacing:-.01em; display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap}
+.card__handle{font-size:var(--text-sm); color:var(--muted); font-weight:400}
+.card__sub{font-size:var(--text-sm); color:var(--fg-2); margin-top:2px}
+.badge{display:inline-flex; align-items:center; gap:6px; font-size:var(--text-xs); color:var(--muted); background:var(--surface-warm); border:1px solid var(--border-soft); padding:3px 10px; border-radius:var(--radius-pill)}
+.badge .dot{width:8px; height:8px; border-radius:var(--radius-pill); background:var(--success)}
+/* chips */
+.chips{display:flex; flex-wrap:wrap; gap:var(--space-2)}
+.chip{display:inline-flex; align-items:center; gap:6px; font-size:var(--text-sm); color:var(--fg-2); background:var(--surface-warm); border:1px solid transparent; padding:5px 12px; border-radius:var(--radius-pill)}
+.chip svg{color:var(--accent)}
+.chip--warm svg{color:var(--accent-warm)}
+.chip:focus-within, .chip:hover{border-color:var(--border)}
+/* meta rows */
+.meta{border-top:1px solid var(--border-soft); padding-top:var(--space-4); display:flex; flex-direction:column; gap:var(--space-3)}
+.meta__row{display:flex; align-items:center; justify-content:space-between; gap:var(--space-4)}
+.meta__row dt{display:flex; align-items:center; gap:var(--space-3); font-size:var(--text-sm); color:var(--fg-2)}
+.meta__row dd{margin:0; font-size:var(--text-sm); color:var(--fg); display:flex; align-items:center; gap:var(--space-3); text-align:right}
+.mono{font-family:var(--font-mono); font-size:var(--text-xs)}
+/* switch */
+.switch{position:relative; display:inline-flex}
+.switch input{position:absolute; opacity:0; width:0; height:0}
+.switch__track{width:44px; height:24px; border-radius:var(--radius-pill); background:var(--border); transition:background var(--motion-fast) var(--ease-standard); display:inline-flex; align-items:center; padding:2px}
+.switch__thumb{width:20px; height:20px; border-radius:var(--radius-pill); background:#fff; transition:transform var(--motion-fast) var(--ease-standard)}
+.switch input:checked + .switch__track{background:var(--accent)}
+.switch input:checked + .switch__track .switch__thumb{transform:translateX(20px)}
+.switch input:focus-visible + .switch__track{box-shadow:var(--focus-ring)}
+/* buttons */
+.actions{display:flex; gap:var(--space-3); padding-top:var(--space-4); border-top:1px solid var(--border-soft)}
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:var(--space-2); min-height:44px; padding:var(--space-3) var(--space-5); border-radius:var(--radius-sm); font-size:var(--text-sm); font-weight:510; cursor:pointer; border:1px solid transparent; transition:background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard)}
+.btn--primary{background:var(--accent-strong); color:var(--accent-on)}
+.btn--primary:hover{background:var(--accent-active)}
+.btn--primary:active{background:var(--accent-active)}
+.btn--ghost{background:transparent; color:var(--fg); border-color:var(--border)}
+.btn--ghost:hover{background:var(--surface-warm)}
+.btn:focus-visible{outline:none; box-shadow:var(--focus-ring)}
+/* ===================== Profile sidebar panel ===================== */
+.panel{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--elev-raised); padding:var(--space-6); display:flex; flex-direction:column; gap:var(--space-5)}
+.panel h2{font-family:var(--font-display); font-size:var(--text-lg); margin:0; display:flex; align-items:center; gap:var(--space-2)}
+.panel h2 svg{color:var(--accent-warm)}
+.kv{display:flex; gap:var(--space-3); font-size:var(--text-sm)}
+.kv__k{color:var(--muted); min-width:64px}
+.kv__v{color:var(--fg)}
+.quote{border-left:3px solid var(--accent); background:var(--surface-warm); border-radius:0 var(--radius-sm) var(--radius-sm) 0; padding:var(--space-3) var(--space-4); font-size:var(--text-sm); color:var(--fg-2)}
+.quote + .quote{margin-top:var(--space-3)}
+.quote__star{color:var(--accent-warm); font-size:var(--text-xs); letter-spacing:.06em; text-transform:uppercase; display:flex; align-items:center; gap:6px; margin-bottom:4px}
+.section-label{font-size:var(--text-xs); letter-spacing:.06em; text-transform:uppercase; color:var(--meta); display:flex; align-items:center; gap:6px}
+/* ===================== Responsive ===================== */
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+@media (max-width:720px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{flex-direction:row; align-items:center; gap:var(--space-2); border-right:none; border-bottom:1px solid var(--border); overflow-x:auto; padding:var(--space-3)}
+  .brand{border:none; padding:0; margin:0}
+  .brand__sub{display:none}
+  .nav{flex-direction:row}
+  .nav__item{white-space:nowrap}
+  .nav__item.is-active{box-shadow:inset 0 -3px 0 var(--accent)}
+  .main{padding:var(--space-4)}
+  .actions{flex-direction:column}
+  .btn{width:100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.001ms!important; animation-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- ============ Sidebar ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true">
+        <svg class="icon icon--16" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+      </span>
+      <span>
+        <div class="brand__name">doll-admin</div>
+        <div class="brand__sub">玩偶角色管理</div>
+      </span>
+    </div>
+    <nav class="nav" aria-label="主导航">
+      <a class="nav__item is-active" href="#" aria-current="page">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg> 角色管理
+      </a>
+      <a class="nav__item" href="#">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg> 音色管理
+      </a>
+      <a class="nav__item" href="#">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg> 知识库
+      </a>
+      <a class="nav__item" href="#">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg> 对话记录
+      </a>
+      <a class="nav__item" href="#">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg> 设置
+      </a>
+    </nav>
+  </aside>
+
+  <!-- ============ Main ============ -->
+  <main class="main">
+    <div class="page-head">
+      <h1>角色卡 · 小洛克精灵</h1>
+      <p>doll_xiaoluoke ｜ 虚拟偶像精灵 ｜ 家庭陪伴型</p>
+    </div>
+
+    <div class="grid">
+      <!-- ===== Role Card ===== -->
+      <section class="card" aria-label="角色卡">
+        <div class="card__head">
+          <div class="avatar" aria-hidden="true">
+            <svg class="icon icon--24" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>
+          </div>
+          <div class="card__id">
+            <div class="card__name">小洛克精灵 <span class="card__handle">@xiaoluoke</span></div>
+            <div class="card__sub">虚拟偶像精灵 · 家庭陪伴型</div>
+          </div>
+          <span class="badge"><span class="dot"></span> 在线</span>
+        </div>
+
+        <div class="chips" role="list" aria-label="人设标签">
+          <span class="chip" role="listitem"><svg class="icon icon--16" viewBox="0 0 24 24" aria-hidden="true"><path d="m16.24 7.76-1.7 6.1-6.1 1.7 1.7-6.1 6.1-1.7z"/><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"/></svg> 冒险家</span>
+          <span class="chip chip--warm" role="listitem"><svg class="icon icon--16" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> 元气正太</span>
+          <span class="chip" role="listitem"><svg class="icon icon--16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg> 接梗王</span>
+          <span class="chip" role="listitem"><svg class="icon icon--16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg> 健康正向</span>
+        </div>
+
+        <dl class="meta">
+          <div class="meta__row">
+            <dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg> 音色</dt>
+            <dd><span class="mono">zh_male_yuanqizhengtai</span> <span style="color:var(--muted)">· 元气正太</span></dd>
+          </div>
+          <div class="meta__row">
+            <dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg> 知识库</dt>
+            <dd>
+              <span style="color:var(--muted)">洛克王国档案</span>
+              <label class="switch" title="知识库开关">
+                <input type="checkbox" checked aria-label="启用洛克王国知识库" />
+                <span class="switch__track"><span class="switch__thumb"></span></span>
+              </label>
+            </dd>
+          </div>
+          <div class="meta__row">
+            <dt><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16.24 7.76-1.7 6.1-6.1 1.7 1.7-6.1 6.1-1.7z"/><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"/></svg> 冒险等级</dt>
+            <dd>Lv.7 · 见习大冒险家</dd>
+          </div>
+        </dl>
+
+        <div class="actions">
+          <button class="btn btn--primary">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+            编辑人设
+          </button>
+          <button class="btn btn--ghost">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+            高级设置
+          </button>
+        </div>
+      </section>
+
+      <!-- ===== Profile panel ===== -->
+      <aside class="panel" aria-label="人格速览">
+        <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> 人格速览</h2>
+
+        <div>
+          <div class="section-label"><svg class="icon icon--16" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> 口头禅</div>
+          <div class="quote"><div class="quote__star"><svg class="icon icon--16" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Catchphrase</div>冒险开始啦！</div>
+          <div class="quote">没有什么是一趟冒险解决不了的～要是有，那就两趟！</div>
+          <div class="quote">本精灵出马，稳稳的！</div>
+          <div class="quote">诶？这个我得去翻翻王国的档案～</div>
+        </div>
+
+        <div>
+          <div class="section-label">角色信息</div>
+          <div class="kv"><span class="kv__k">称呼</span><span class="kv__v">小洛</span></div>
+          <div class="kv"><span class="kv__k">来源</span><span class="kv__v">《洛克王国》小洛克 · 精灵化</span></div>
+          <div class="kv"><span class="kv__k">定位</span><span class="kv__v">元气冒险精灵</span></div>
+          <div class="kv"><span class="kv__k">音色</span><span class="kv__v mono">zh_male_yuanqizhengtai</span></div>
+        </div>
+
+        <div>
+          <div class="section-label"><svg class="icon icon--16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg> 知识库状态</div>
+          <div class="kv"><span class="kv__k">洛克王国档案</span><span class="kv__v" style="color:var(--success)">● 已开启（rag_enabled=1）</span></div>
+          <div class="kv"><span class="kv__k">未知应答</span><span class="kv__v">诚实说明，不编造</span></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+</body>
+</html>

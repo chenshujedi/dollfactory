@@ -1,0 +1,122 @@
+/* =========================================================================
+   小洛克精灵 · doll-admin 设计 Token（CSS 变量）
+   来源：design-tokens.json（前端 import 同一份真值）
+   P0 合规：组件层所有颜色/间距/圆角一律引用 var()，禁止裸色值
+            （唯一例外：#fff / #000；效果色用 rgba 带透明度，属 <1% 效果层）
+   图标库：Lucide（ADR-005 锁定），尺寸 16 / 20 / 24px
+   ========================================================================= */
+
+:root {
+  /* ---- Surface 表面层 ---- */
+  --bg: #F4F8F9;            /* 页面背景（冷调浅色，非奶油米色） */
+  --surface: #FFFFFF;       /* 卡片 / 容器 */
+  --surface-warm: #ECF6F7;  /* 三级表面 / 标签底色 */
+
+  /* ---- Foreground 前景层 ---- */
+  --fg: #102A30;            /* 主文本（深青墨，非纯黑） */
+  --fg-2: #34484E;          /* 次级文本 / 小标题 */
+  --muted: #5A7178;         /* 辅助文本（对比度 ≥4.5:1） */
+  --meta: #5E767C;          /* 三级元数据（对比度 ≥4.5:1） */
+
+  /* ---- Border 边框层 ---- */
+  --border: #D9E7E9;        /* 默认边框 */
+  --border-soft: #EAF2F3;   /* 内部细分隔线 */
+
+  /* ---- Accent 强调色（洛克王国风：蓝绿，禁止紫粉渐变）---- */
+  --accent: #0C9FAB;          /* 品牌主色：图标 / 边框 / 开关 / 焦点环 */
+  --accent-hover: #0A8B96;
+  --accent-active: #087680;
+  --accent-strong: #0B7E8A;   /* 按钮填充底（白字对比度 ≥4.5:1） */
+  --accent-on: #FFFFFF;       /* 强调色上的前景（按钮文字） */
+  --accent-warm: #FF8A3D;     /* 辅助暖橙：图标 / 下划线 / 点缀（每屏 ≤2 处） */
+  --accent-warm-hover: #F2742A;
+
+  /* ---- Semantic 语义色 ---- */
+  --success: #1F9D6B;
+  --warn: #C98A1E;
+  --danger: #D6453F;
+
+  /* ---- Typography：字体 ---- */
+  --font-display: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+
+  /* ---- Typography：字号（8 级）---- */
+  --text-xs: 0.75rem;   /* 12px */
+  --text-sm: 0.875rem;  /* 14px */
+  --text-base: 1rem;    /* 16px */
+  --text-lg: 1.125rem;  /* 18px */
+  --text-xl: 1.25rem;   /* 20px */
+  --text-2xl: 1.5rem;   /* 24px */
+  --text-3xl: 2rem;     /* 32px */
+  --text-4xl: 2.5rem;   /* 40px */
+
+  /* ---- Spacing：4px 网格 ---- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px; --space-20: 80px;
+
+  /* ---- Radius 圆角 ---- */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  /* ---- Elevation 层级（深色用亮度递进，此处浅色用轻阴影）---- */
+  --elev-flat: none;
+  --elev-ring: 0 0 0 1px var(--border);
+  --elev-raised: 0 1px 2px rgba(16, 42, 48, 0.04), 0 6px 16px rgba(16, 42, 48, 0.06);
+
+  /* ---- Focus & Motion ---- */
+  --focus-ring: 0 0 0 3px rgba(12, 159, 171, 0.35);  /* 效果色：accent 半透明 */
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ---- Layout ---- */
+  --container-max: 1120px;
+  --container-gutter-desktop: 24px;
+  --container-gutter-tablet: 16px;
+  --container-gutter-phone: 12px;
+  --section-y-desktop: 80px;
+  --section-y-tablet: 48px;
+  --section-y-phone: 32px;
+}
+
+/* ===================== 可选深色主题（admin 暗色模式） ===================== */
+:root[data-theme="dark"] {
+  --bg: #0E1A1E;
+  --surface: #14242A;
+  --surface-warm: #1B2E34;
+  --fg: #E8F1F2;
+  --fg-2: #B9CBD0;
+  --muted: #8AA0A6;
+  --meta: #5F757B;
+  --border: #243A41;
+  --border-soft: #1B2E34;
+  --accent: #2BC2CF;
+  --accent-hover: #46CBD6;
+  --accent-active: #1FA9B5;
+  --accent-strong: #16A7B4;
+  --accent-on: #062529;
+  --accent-warm: #FF9A52;
+  --accent-warm-hover: #FFB070;
+  --success: #3FBE85;
+  --warn: #E0B257;
+  --danger: #F0726C;
+  --surface-shadow: rgba(0, 0, 0, 0.4);
+  --elev-raised: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --focus-ring: 0 0 0 3px rgba(43, 194, 207, 0.45);
+}
+
+/* ===================== 无障碍：减少动效 ===================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

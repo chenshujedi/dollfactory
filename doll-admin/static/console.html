@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>小智智控台 · 玩偶 AI 管理</title>
+  <link rel="stylesheet" href="/doll-admin/assets/console.css?v=20261022-open-test">
+  <script src="/doll-admin/assets/console.js?v=20261022-open-test" defer></script>
+</head>
+<body>
+  <section id="auth" class="auth-screen">
+    <div class="auth-story">
+      <a class="brand" href="/doll-admin/"><span class="brand-mark" aria-hidden="true">小</span><span>小智智控台<small>VOICE OPERATIONS</small></span></a>
+      <div class="auth-copy">
+        <div class="eyebrow"><span class="dot"></span> 让每一次对话，都值得信赖</div>
+        <h1>有温度的陪伴，<br>有秩序的管理。</h1>
+        <p>让设备、角色与语音服务，在一个清晰的工作空间里协同。把复杂留给系统，把陪伴留给小智。</p>
+        <div class="sound-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="auth-features"><span>设备与角色</span><span>模型与语音</span><span>变更可追溯</span></div>
+      </div>
+      <div class="auth-footer">小智 AI · 管理工作空间 <span>CONTROL CENTER / V2</span></div>
+    </div>
+    <div class="auth-form-wrap">
+      <form id="login-form" class="auth-form">
+        <span class="mini-label">欢迎回来</span>
+        <h2>登录管理工作空间</h2>
+        <p class="muted">使用现有管理员密码，设备与配置保持不变。</p>
+        <label for="password">管理员密码</label>
+        <div class="password-field"><input id="password" type="password" autocomplete="current-password" required placeholder="请输入管理员密码"><button type="button" data-action="toggle-password" aria-label="显示密码" data-icon="eye"></button></div>
+        <p id="login-error" class="form-error" role="alert"></p>
+        <button class="button primary login-button" type="submit">进入智控台 <span data-icon="arrow-right"></span></button>
+        <div class="secure-note"><span data-icon="shield"></span><span>密码仅用于验证，管理会话通过安全 Cookie 保存。<br>请确认当前访问地址与证书可信。</span></div>
+      </form>
+    </div>
+  </section>
+
+  <div id="workspace" class="workspace hidden">
+    <div id="nav-scrim" class="nav-scrim" data-action="toggle-nav"></div>
+    <aside class="sidebar">
+      <a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true">小</span><span>小智智控台<small>VOICE OPERATIONS</small></span></a>
+      <div class="space-label">管理工作空间 <span>V2</span></div>
+      <nav aria-label="主导航">
+        <div class="nav-label">工作空间</div>
+        <button data-page="overview"><span data-icon="grid"></span>工作台</button>
+        <button data-page="devices"><span data-icon="devices"></span>设备中心</button>
+        <button data-page="roles"><span data-icon="sparkles"></span>角色工作室</button>
+        <button data-page="releases"><span data-icon="release"></span>发布中心</button>
+        <button data-page="models"><span data-icon="route"></span>模型与语音</button>
+        <div class="nav-label second">运行与维护</div>
+        <button data-page="diagnostics"><span data-icon="activity"></span>接入诊断</button>
+        <button data-page="audit"><span data-icon="list"></span>操作审计</button>
+        <button data-page="settings"><span data-icon="settings"></span>系统设置</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="environment"><span class="dot"></span><div>生产管理环境<small>语音路线独立管理</small></div></div>
+        <button class="admin-user" data-action="logout"><span class="avatar">管</span><span>管理员<small>安全退出</small></span><span data-icon="logout"></span></button>
+      </div>
+    </aside>
+    <div class="main-shell">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" data-action="toggle-nav" aria-label="展开导航" data-icon="menu"></button>
+        <div class="breadcrumb">工作空间 <span>/</span> <strong id="breadcrumb">工作台</strong></div>
+        <div class="topbar-right"><span id="route-pill" class="badge neutral">读取语音路线</span><span class="top-divider"></span><span class="avatar small">管</span></div>
+      </header>
+      <main>
+        <div class="page-heading"><div><div class="eyebrow" id="page-eyebrow">OVERVIEW</div><h1 id="page-title">工作台</h1><p id="page-description"></p></div><div id="page-actions" class="actions"></div></div>
+        <div id="page-error" class="notice error hidden" role="alert"></div>
+        <div id="view" aria-live="polite"></div>
+        <footer class="page-footer"><span>小智智控台 V2 · 数据来自当前服务</span><span id="updated-time"></span></footer>
+      </main>
+    </div>
+  </div>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-scrim" data-action="close-modal"></div>
+    <section class="modal-panel">
+      <header class="modal-header"><div><span id="modal-eyebrow" class="mini-label"></span><h2 id="modal-title"></h2></div><button class="icon-button" data-action="close-modal" aria-label="关闭" data-icon="close"></button></header>
+      <div id="modal-content" class="modal-content"></div>
+    </section>
+  </div>
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+</body>
+</html>

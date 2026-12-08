@@ -1,0 +1,87 @@
+# 腾讯云部署专用 compose（覆盖 main/xiaozhi-server/docker-compose.yml）
+#
+# 相对原文件的 3 处修改：
+#   1. 端口映射 8000:8000 → 8001:8001
+#      原因：data/.config.yaml 把 server.port 覆盖为 8001，容器实际监听 8001。
+#            原映射 8000:8000 会导致端口上无进程，设备连接被拒。
+#   2. 删除 ./models/SenseVoiceSmall/model.pt 挂载
+#      原因：该文件在宿主机不存在，Docker 会创建同名目录导致读取失败。
+#            ASR 走云端 VolcesPlanASR，本地不加载 FunASR 模型，无需该文件。
+#   3. 新增 ./tmp 挂载
+#      原因：持久化 TTS 音频缓存（cache_dir: tmp/tts_cache），容器重建不丢，直接省云费。
+#
+# 使用方法：
+#   cd /opt/xiaozhi-esp32-server/main/xiaozhi-server
+#   cp docker-compose.yml docker-compose.yml.orig
+#   cp docker-compose.tencent.yml docker-compose.yml
+#   export OPENVIKING_API_KEY='<key>'   # 或写入同目录 .env 文件
+#   docker compose up -d --build
+
+services:
+  xiaozhi-esp32-server:
+    build:
+      # 构建上下文必须是仓库根目录：Dockerfile-server 里有 COPY main/xiaozhi-server .
+      context: ../..
+      dockerfile: Dockerfile-server
+    image: xiaozhi-esp32-server:custom
+    container_name: xiaozhi-esp32-server
+    restart: always
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      - TZ=Asia/Shanghai
+      # OpenViking 密钥：config 里刻意留空，强制走环境变量，避免误用 ark key
+      # 在 compose 同目录建 .env 文件写入 OPENVIKING_API_KEY=<key> 可永久生效
+      - OPENVIKING_API_KEY=${OPENVIKING_API_KEY}
+      - DOLL_ADMIN_URL=http://doll-admin:8787
+    ports:
+      - "127.0.0.1:8001:8001"   # WebSocket 语音通道（与 data/.config.yaml 的 server.port 一致）
+      - "127.0.0.1:8003:8003"   # HTTP / OTA 接口 / 视觉分析
+    volumes:
+      - ./data:/opt/xiaozhi-esp32-server/data
+      - ./tmp:/opt/xiaozhi-esp32-server/tmp
+      # ===== 代码覆盖挂载（语义判停/回复硬上限/TTS 缓存）=====
+      # 本轮镜像构建未完成，使用文件级只读挂载部署。
+      # 编辑器可能替换 inode，更新后执行 compose up -d --no-build --force-recreate。
+      - ./app.py:/opt/xiaozhi-esp32-server/app.py:ro
+      - ./config.yaml:/opt/xiaozhi-esp32-server/config.yaml:ro
+      - ./core/connection.py:/opt/xiaozhi-esp32-server/core/connection.py:ro
+      - ./core/providers/vad/silero.py:/opt/xiaozhi-esp32-server/core/providers/vad/silero.py:ro
+      - ./core/providers/asr/volces_plan_asr.py:/opt/xiaozhi-esp32-server/core/providers/asr/volces_plan_asr.py:ro
+      - ./core/providers/tts/volces_plan_tts.py:/opt/xiaozhi-esp32-server/core/providers/tts/volces_plan_tts.py:ro
+      - ./core/utils/turn_gate.py:/opt/xiaozhi-esp32-server/core/utils/turn_gate.py:ro
+      - ./core/utils/reply_limiter.py:/opt/xiaozhi-esp32-server/core/utils/reply_limiter.py:ro
+      - ./core/utils/demo_mode.py:/opt/xiaozhi-esp32-server/core/utils/demo_mode.py:ro
+      - ./core/utils/wakeup_word.py:/opt/xiaozhi-esp32-server/core/utils/wakeup_word.py:ro
+      - ./core/handle/helloHandle.py:/opt/xiaozhi-esp32-server/core/handle/helloHandle.py:ro
+      - ./core/handle/textHandler/listenMessageHandler.py:/opt/xiaozhi-esp32-server/core/handle/textHandler/listenMessageHandler.py:ro
+      - ./scripts/prewarm_tts_cache.py:/opt/xiaozhi-esp32-server/scripts/prewarm_tts_cache.py:ro
+      - ./scripts/test_voice_optimization.py:/opt/xiaozhi-esp32-server/scripts/test_voice_optimization.py:ro
+
+  doll-admin:
+    image: xiaozhi-esp32-server:custom
+    container_name: doll-admin
+    restart: always
+    user: "1000:1000"
+    working_dir: /app
+    command: ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8787", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    env_file:
+      - /home/ubuntu/doll-admin/deployment.env
+    environment:
+      - DOLL_ADMIN_DB=/app/doll_admin.db
+      - XIAOZHI_DATA_DIR=/xiaozhi-data
+      - DOLL_ADMIN_DEFAULT_RG=小洛克精灵
+      - DOLL_ADMIN_COOKIE_PATH=/doll-admin/
+      - DOLL_ADMIN_COOKIE_SECURE=true
+      - DOLL_NGINX_CONFIG=/deployment/doll-admin.conf
+      - PYTHONDONTWRITEBYTECODE=1
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - /home/ubuntu/doll-admin:/app
+      - ./data:/xiaozhi-data
+      - /etc/nginx/conf.d:/deployment:ro
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

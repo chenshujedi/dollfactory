@@ -1,0 +1,69 @@
+{
+  "color": {
+    "bg":            { "value": "#F4F8F9", "type": "color" },
+    "surface":       { "value": "#FFFFFF", "type": "color" },
+    "surfaceWarm":   { "value": "#ECF6F7", "type": "color" },
+    "fg":            { "value": "#102A30", "type": "color" },
+    "fg2":           { "value": "#34484E", "type": "color" },
+    "muted":         { "value": "#5A7178", "type": "color" },
+    "meta":          { "value": "#5E767C", "type": "color" },
+    "border":        { "value": "#D9E7E9", "type": "color" },
+    "borderSoft":    { "value": "#EAF2F3", "type": "color" },
+    "accent":        { "value": "#0C9FAB", "type": "color" },
+    "accentHover":   { "value": "#0A8B96", "type": "color" },
+    "accentActive":  { "value": "#087680", "type": "color" },
+    "accentStrong":  { "value": "#0B7E8A", "type": "color" },
+    "accentOn":      { "value": "#FFFFFF", "type": "color" },
+    "accentWarm":    { "value": "#FF8A3D", "type": "color" },
+    "accentWarmHover": { "value": "#F2742A", "type": "color" },
+    "success":       { "value": "#1F9D6B", "type": "color" },
+    "warn":          { "value": "#C98A1E", "type": "color" },
+    "danger":        { "value": "#D6453F", "type": "color" }
+  },
+  "font": {
+    "family": {
+      "display": { "value": "\"Noto Sans SC\", \"Source Han Sans SC\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif", "type": "fontFamily" },
+      "body":    { "value": "\"Noto Sans SC\", \"Source Han Sans SC\", \"PingFang SC\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif", "type": "fontFamily" },
+      "mono":    { "value": "\"JetBrains Mono\", \"Fira Code\", ui-monospace, monospace", "type": "fontFamily" }
+    },
+    "size": {
+      "xs":  { "value": "0.75rem", "type": "dimension" },
+      "sm":  { "value": "0.875rem", "type": "dimension" },
+      "base":{ "value": "1rem", "type": "dimension" },
+      "lg":  { "value": "1.125rem", "type": "dimension" },
+      "xl":  { "value": "1.25rem", "type": "dimension" },
+      "2xl": { "value": "1.5rem", "type": "dimension" },
+      "3xl": { "value": "2rem", "type": "dimension" },
+      "4xl": { "value": "2.5rem", "type": "dimension" }
+    }
+  },
+  "space": {
+    "1":  { "value": "4px",  "type": "dimension" },
+    "2":  { "value": "8px",  "type": "dimension" },
+    "3":  { "value": "12px", "type": "dimension" },
+    "4":  { "value": "16px", "type": "dimension" },
+    "5":  { "value": "20px", "type": "dimension" },
+    "6":  { "value": "24px", "type": "dimension" },
+    "8":  { "value": "32px", "type": "dimension" },
+    "10": { "value": "40px", "type": "dimension" },
+    "12": { "value": "48px", "type": "dimension" },
+    "16": { "value": "64px", "type": "dimension" },
+    "20": { "value": "80px", "type": "dimension" }
+  },
+  "radius": {
+    "sm":   { "value": "8px",    "type": "dimension" },
+    "md":   { "value": "12px",   "type": "dimension" },
+    "lg":   { "value": "16px",   "type": "dimension" },
+    "pill": { "value": "9999px", "type": "dimension" }
+  },
+  "shadow": {
+    "flat":   { "value": "none", "type": "boxShadow" },
+    "ring":   { "value": "0 0 0 1px #D9E7E9", "type": "boxShadow" },
+    "raised": { "value": "0 1px 2px rgba(16,42,48,0.04), 0 6px 16px rgba(16,42,48,0.06)", "type": "boxShadow" }
+  },
+  "motion": {
+    "fast":        { "value": "150ms", "type": "duration" },
+    "base":        { "value": "200ms", "type": "duration" },
+    "easeStandard":{ "value": "cubic-bezier(0.2,0,0,1)", "type": "cubicBezier" }
+  }
+}

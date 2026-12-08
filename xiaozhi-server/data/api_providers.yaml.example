@@ -1,0 +1,134 @@
+# =====================================================================
+# 商用 API 服务商档案（唯一真源）
+# =====================================================================
+# 作用：集中管理所有外部商用 API（LLM/TTS/ASR/Memory/Embedding/插件）的
+# 多套配置档案(profile)。在 doll-admin 管理后台「API 服务商」页可网页化
+# 编辑与切换；xiaozhi-server 每 3 秒检测本文件变更，热切换无需重启。
+#
+# 生效语义：
+#   - 切换只影响「新建立的设备连接」；已在线连接保持原实例直到自然断开。
+#   - TTS 为连接级组件，切换后新连接自动使用新档案。
+#
+# 结构约定（doll-admin 依赖此结构，勿随意改动键名）：
+#   active.<KIND>: 当前生效的档案名（KIND ∈ LLM/TTS/ASR/Memory/Embedding）
+#   llm/tts/asr/memory/embedding: 各自的档案池 {档案名: {参数...}}
+#   openviking / plugins: 全局单例配置块
+#
+# 推理缓存说明：
+#   LLM 档案里 prompt_cache: true 表示给首条 system 消息打方舟 cache_control
+#   标记以命中前缀缓存。前提：该 base_url 对应的模型已在控制台开通「推理(缓存)」
+#   服务，否则标记被忽略、不影响对话。
+
+version: 1
+updated_at: "2026-08-25 00:00:00"
+
+active:
+  LLM: ark_plan_mini
+  TTS: volces_seed_tts
+  ASR: volces_sauc_asr
+  Memory: mem_openviking_hybrid
+  Embedding: local_tfidf
+
+# ------------------------- LLM 档案池 -------------------------
+llm:
+  # 现用：方舟 Agent Plan mini（无推理缓存）
+  ark_plan_mini:
+    type: openai
+    base_url: https://ark.cn-beijing.volces.com/api/plan/v3
+    model_name: doubao-seed-2.0-mini
+    api_key: ark-YOUR_ARK_API_KEY
+    temperature: 0.7
+    max_tokens: 800
+    top_p: 1
+    frequency_penalty: 0
+    prompt_cache: false
+
+  # 预留：推理缓存专用端点（单独申请开通「推理(缓存)」服务后填入并启用）
+  ark_cache_dedicated:
+    type: openai
+    base_url: https://ark.cn-beijing.volces.com/api/v3
+    model_name: TODO-填缓存专用模型ID
+    api_key: TODO-填缓存专用key
+    temperature: 0.7
+    max_tokens: 800
+    top_p: 1
+    frequency_penalty: 0
+    prompt_cache: true
+
+  # 备选：本地 Ollama（离线兜底，无缓存概念）
+  ollama_local:
+    type: ollama
+    base_url: http://localhost:11434
+    model_name: qwen3:8b
+
+# ------------------------- TTS 档案池 -------------------------
+tts:
+  volces_seed_tts:
+    type: volces_plan_tts
+    ws_url: wss://openspeech.bytedance.com/api/v3/plan/tts/bidirection
+    api_key: ark-YOUR_ARK_API_KEY
+    resource_id: seed-tts-2.0
+    speaker: ICL_uranus_zh_male_chengshuzongcai_tob
+    output_dir: tmp/
+    enable_cache: true
+    cache_dir: tmp/tts_cache
+
+# ------------------------- ASR 档案池 -------------------------
+asr:
+  volces_sauc_asr:
+    type: volces_plan_asr
+    ws_url: wss://openspeech.bytedance.com/api/v3/plan/sauc/bigmodel_async
+    api_key: ark-YOUR_ARK_API_KEY
+    resource_id: volc.seedasr.sauc.duration
+    format: pcm
+    codec: raw
+    sample_rate: 16000
+    bits: 16
+    channel: 1
+    output_dir: tmp/
+    idle_timeout: 4.0
+    end_window_size: 1200
+
+  # 备选：本地 FunASR（离线兜底，需 torch/funasr 依赖）
+  funasr_local:
+    type: fun_local
+    output_dir: tmp/
+
+# ------------------------- Memory 档案池 -------------------------
+memory:
+  mem_openviking_hybrid:
+    type: mem_openviking
+    llm: DoubaoPlanLLM
+
+  mem_none:
+    type: nomem
+
+# ------------------------- Embedding 档案池（RAG）-------------------------
+embedding:
+  local_tfidf:
+    provider: local        # 纯 numpy 中文 TF-IDF，零依赖零费用
+
+  volc_embedding:
+    provider: volc         # 方舟语义向量（需 key 有 embedding 权限）
+    model: doubao-embedding-text-240515
+    base_url: https://ark.cn-beijing.volces.com/api/v3/embeddings
+    api_key: ""            # 留空则自动继承 LLM 的 ark key
+    batch_size: 4
+    timeout: 30
+
+# ------------------------- OpenViking Context（云端记忆/知识库）-------------------------
+openviking:
+  enabled: true
+  api_key: ""              # OpenViking 专属 key（非 ark key）；建议走环境变量 OPENVIKING_API_KEY
+  base_url: https://api.vikingdb.cn-beijing.volces.com/openviking
+  agent_id_prefix: ov-423824ae028e463a
+  knowledge_resource_path: viking://resources/ov-423824ae028e463a/kb
+  init_top_k: 3
+  memory_top_k: 5
+
+# ------------------------- 插件类 API -------------------------
+plugins:
+  get_weather:
+    api_host: mw4gkmb5wc.re.qweatherapi.com
+    api_key: "YOUR_WEATHER_API_KEY"
+    default_location: "湖州"
